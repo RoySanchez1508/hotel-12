@@ -1,4 +1,4 @@
-package com.rojasu.commons.dro;
+package com.rojasu.commons.dto;
 
 public record HuespedRequest() {
 }

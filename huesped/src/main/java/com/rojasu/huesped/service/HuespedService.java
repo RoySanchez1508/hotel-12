@@ -1,4 +1,4 @@
 package com.rojasu.huesped.service;
 
-public class HuespedService {
+public interface HuespedService {
 }

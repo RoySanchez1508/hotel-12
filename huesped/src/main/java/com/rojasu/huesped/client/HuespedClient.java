@@ -1,4 +1,4 @@
 package com.rojasu.huesped.client;
 
-public class CitasClient {
+public class HuespedClient {
 }
