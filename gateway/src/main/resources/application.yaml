@@ -18,7 +18,7 @@ spring:
               predicates:
                 - Path=/api/huespedes/**
               filters:
-                - StripPrefix=1
+                - StripPrefix=2
 
             # ---------- RUTA 2: hacia reservas ----------
             - id: ruta-reservas
@@ -26,7 +26,15 @@ spring:
               predicates:
                 - Path=/api/reservas/**
               filters:
-                - StripPrefix=1
+                - StripPrefix=2
+
+            # ---------- RUTA 3: hacia habitacion ----------
+            - id: ruta-habitacion
+              uri: lb://habitacion
+              predicates:
+                - Path=/api/habitacion/**
+              filters:
+                - StripPrefix=2
     loadbalancer:
       enable: true
 eureka:
