@@ -54,12 +54,6 @@
 		</dependency>
 
 		<dependency>
-			<groupId>com.rojasu</groupId>
-			<artifactId>commons</artifactId>
-			<version>0.0.1-SNAPSHOT</version>
-		</dependency>
-
-		<dependency>
 			<groupId>com.oracle.database.jdbc</groupId>
 			<artifactId>ojdbc17</artifactId>
 			<scope>runtime</scope>
