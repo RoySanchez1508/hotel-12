@@ -1,3 +1,37 @@
+server:
+  port: 8090
+
 spring:
   application:
     name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          x-forwarded:
+            prefix-enabled: true
+          routes:
+            # ---------- RUTA 1: hacia huesped ----------
+            # El contexto público (/api) lo pone el Gateway; el servicio conoce /huespedes
+            - id: ruta-huesped
+              uri: lb://huesped
+              predicates:
+                - Path=/api/huespedes/**
+              filters:
+                - StripPrefix=1
+
+            # ---------- RUTA 2: hacia reservas ----------
+            - id: ruta-reservas
+              uri: lb://reservas
+              predicates:
+                - Path=/api/reservas/**
+              filters:
+                - StripPrefix=1
+    loadbalancer:
+      enable: true
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka
+  instance:
+    prefer-ip-address: true   # Registrarse con la IP y no con el nombre de host
