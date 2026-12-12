@@ -24,7 +24,9 @@ public record HabitacionRequest(
         @Schema(description = "Capacidad de la habitación", example = "4")
         @NotNull(message = "La capacidad de la habitación es requerida")
         @Min(value = 1,message = "La capacidad debe ser minimo de 1 persona")
-        Long capacidadHabitacion
+        Long capacidadHabitacion,
+
+
 
 ) {
 }
