@@ -1,19 +1,23 @@
--- Script de la base de datos del microservicio RESERVAS (Oracle)
--- spring.jpa.hibernate.ddl-auto=validate, así que las tablas deben existir antes de arrancar.
--- NO uses comillas ni minúsculas al crear los objetos: Oracle debe guardarlos en mayúsculas.
+-- Esquema del microservicio RESERVAS (Oracle).
+-- Compatible con la entidad Reserva y spring.jpa.hibernate.ddl-auto=validate.
+-- Ejecutar en el esquema de la base de datos del microservicio.
 
--- Si ya existía una tabla RESERVAS de otro proyecto (causa el error
--- "Schema validation: missing column [id] in table [reservas]"), elimínala primero:
+-- Si se debe reemplazar un esquema anterior, respaldar primero los datos y luego
+-- eliminar manualmente los objetos existentes:
 -- DROP TABLE RESERVAS PURGE;
 -- DROP SEQUENCE SEQ_RESERVAS;
 
 CREATE TABLE RESERVAS (
-    ID            NUMBER(19)   NOT NULL,
-    HUESPED_ID    NUMBER(19)   NOT NULL,
-    HABITACION_ID NUMBER(19)   NOT NULL,
-    FECHA_INICIO  DATE         NOT NULL,
-    FECHA_FIN     DATE         NOT NULL,
-    ESTADO        VARCHAR2(20) NOT NULL,
+    ID              NUMBER(19)    NOT NULL,
+    HUESPED_ID      NUMBER(19)    NOT NULL,
+    HABITACION_ID   NUMBER(19)    NOT NULL,
+    FECHA_ENTRADA   DATE          NOT NULL,
+    FECHA_SALIDA    DATE          NOT NULL,
+    NUMERO_PERSONAS NUMBER(19)    NOT NULL,
+    PRECIO_NOCHE    NUMBER(10, 2) NOT NULL,
+    PRECIO_TOTAL    NUMBER(12, 2) NOT NULL,
+    ESTADO_RESERVA  VARCHAR2(20)  NOT NULL,
+    ESTADO_REGISTRO VARCHAR2(20)  NOT NULL,
     CONSTRAINT PK_RESERVAS PRIMARY KEY (ID)
 );
 
@@ -21,3 +25,4 @@ CREATE SEQUENCE SEQ_RESERVAS START WITH 1 INCREMENT BY 1 NOCACHE;
 
 CREATE INDEX IDX_RESERVAS_HUESPED ON RESERVAS (HUESPED_ID);
 CREATE INDEX IDX_RESERVAS_HABITACION ON RESERVAS (HABITACION_ID);
+CREATE INDEX IDX_RESERVAS_ESTADO ON RESERVAS (ESTADO_RESERVA, ESTADO_REGISTRO);

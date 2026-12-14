@@ -12,7 +12,7 @@ spring:
             prefix-enabled: true
           routes:
             # ---------- RUTA 1: hacia huesped ----------
-            # El contexto público (/api) lo pone el Gateway; el servicio conoce /huespedes
+            # Quita /api/huespedes y reenvía al endpoint raíz correspondiente del servicio.
             - id: ruta-huesped
               uri: lb://huesped
               predicates:
@@ -36,7 +36,7 @@ spring:
               filters:
                 - StripPrefix=2
     loadbalancer:
-      enable: true
+      enabled: true
 eureka:
   client:
     service-url:
