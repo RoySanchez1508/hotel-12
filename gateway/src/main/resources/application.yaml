@@ -28,13 +28,14 @@ spring:
               filters:
                 - StripPrefix=2
 
-            # ---------- RUTA 3: hacia habitacion ----------
+            # ---------- RUTA 3: hacia habitaciones ----------
             - id: ruta-habitacion
               uri: lb://habitacion
               predicates:
-                - Path=/api/habitacion/**
+                - Path=/api/habitaciones/**
               filters:
                 - StripPrefix=2
+                - PrefixPath=/habitacion
     loadbalancer:
       enabled: true
 eureka:
