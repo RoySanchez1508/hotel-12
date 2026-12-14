@@ -1,0 +1,563 @@
+Sistema de Gestión de Reservas
+Hoteleras
+Requerimiento técnico. Proyecto Fullstack con Spring Boot, microservicios y Angular
+1. Objetivo y alcance
+Diseñar e implementar un sistema fullstack distribuido para gestionar huéspedes, habitaciones y
+reservas de un hotel. Los usuarios y la autenticación los provee un Authorization Server ya existente.
+1.1 Qué debes construir
+Tres microservicios Spring Boot: Huéspedes, Habitaciones y Reservas
+Eureka Server y API Gateway
+La integración con el Authorization Server mediante JWT
+Un frontend en Angular que consuma todo a través del Gateway
+1.2 Qué se proporciona
+Solo el Authorization Server, que es dueño de la tabla de usuarios y sus roles y expone el CRUD de
+usuarios. No se proporciona infraestructura, frontend ni código base.
+1.3 Qué se evalúa
+Diseño, criterio técnico y lógica de negocio. El sistema debe cumplir las reglas exactamente como
+están escritas.
+1.4 Fuera de alcance
+Paginación y filtros en los listados
+Refresh token
+Control estricto de concurrencia: basta con @Transactional por operación, sin bloqueos ni niveles de
+aislamiento especiales
+Validar traslape de fechas o fechas contra el día actual: las fechas son representativas
+2. Arquitectura
+2.1 Componentes
+Componente
+Responsabilidad
+Eureka Server
+Registro y descubrimiento de los microservicios
+API Gateway
+Único punto de entrada. Valida firma y expiración del JWT (401)
+y enruta
+Microservicio de Huéspedes
+Dominio de huéspedes
+Microservicio de Habitaciones
+Dominio de habitaciones y sus estados
+Microservicio de Reservas
+Dominio de reservas, reportes y orquestación con los otros dos
+Authorization Server (proporcionado)
+Autentica credenciales, emite el JWT y gestiona usuarios. No es
+un microservicio del sistema
+Frontend Angular
+Interfaz, validaciones y control de flujo
+2.2 Rutas del Gateway
+Ruta
+Destino
+/api/usuarios
+Authorization Server
+/api/huespedes
+Microservicio de Huéspedes
+/api/habitaciones
+Microservicio de Habitaciones
+/api/reservas
+Microservicio de Reservas
+2.3 Reglas de arquitectura
+Toda petición del frontend pasa por el Gateway.
+Los microservicios se registran en Eureka y se comunican entre sí con Feign.
+Los microservicios validan el JWT como resource servers y hacen cumplir los roles (403). Ninguno
+autentica credenciales ni emite tokens.
+Capas bien definidas: controllers sin lógica de negocio, servicios, repositorios y manejo centralizado de
+excepciones.
+El frontend no contiene lógica de negocio: solo validaciones y control de flujo. El backend es siempre la
+autoridad.
+Dependencias Feign entre microservicios:
+Origen
+Destino
+Para qué
+Reservas
+Huéspedes
+Validar el huésped y obtener sus datos
+Reservas
+Habitaciones
+Validar la habitación, obtener sus datos y cambiar su estado
+Habitaciones
+Reservas
+Validar que la capacidad no sea menor que
+numeroPersonas de la reserva vigente
+2
+Proyecto Final · Sistema de Gestión de Reservas Hoteleras
+2.4 Seguridad y sesión
+El login está en la ruta Angular auth/login.
+El JWT expira 15 minutos después de su creación. No hay refresh token.
+El token se guarda en sessionStorage y un interceptor lo adjunta en cada petición.
+Ante un 401 el frontend limpia la sesión y redirige a auth/login con un mensaje.
+Un usuario eliminado conserva su token vigente hasta que expire (máximo 15 minutos).
+3. Roles y permisos
+Las restricciones de rol se cumplen en frontend (guards) y en backend.
+Acción
+USER (Recepci
+onista)
+ADMIN (Gerente)
+Registrar, consultar y modificar huéspedes
+Sí
+Sí
+Eliminar huéspedes
+No
+Sí
+Consultar habitaciones
+Sí
+Sí
+Crear, modificar (PUT) y eliminar habitaciones, y
+modificar precios
+No
+Sí
+Cambiar estado de habitación manualmente
+No
+Sí, solo entre DISPONIBLE,
+LIMPIEZA y
+MANTENIMIENTO
+Crear y modificar reservas
+Sí
+Sí
+Check-in, check-out y cancelación
+Sí
+Sí
+Eliminar reservas
+No
+Sí, solo FINALIZADA o
+CANCELADA
+Gestionar usuarios
+No
+Sí
+Consultar reportes
+No
+Sí
+Los cambios automáticos de estado de la habitación que provocan las reservas los ejecuta el sistema,
+sin importar el rol de quien opera la reserva.
+4. Modelo de datos y catálogos
+4.1 Catálogos
+EstadoRegistro (aplica a todas las entidades)
+Estado
+Descripción
+ACTIVO
+Registro vigente
+ELIMINADO
+Eliminado lógicamente
+3
+Proyecto Final · Sistema de Gestión de Reservas Hoteleras
+EstadoHabitacion
+Código
+Estado
+Descripción
+1
+DISPONIBLE
+Lista para asignarse. Único estado desde el que se puede crear
+una reserva
+2
+OCUPADA
+Asignada a una reserva vigente. Nadie puede cambiarla
+manualmente
+3
+LIMPIEZA
+Queda así tras el check-out. No se puede reservar hasta que un
+ADMIN la pase a DISPONIBLE
+4
+MANTENIMIENTO
+En reparación. No se puede reservar hasta que un ADMIN la
+pase a DISPONIBLE
+EstadoReserva
+Código
+Estado
+Descripción
+1
+CONFIRMADA
+Reserva creada
+2
+EN_CURSO
+Check-in realizado
+3
+FINALIZADA
+Check-out realizado
+4
+CANCELADA
+Reserva cancelada
+Otros catálogos: TipoDocumento (INE, LICENCIA, PASAPORTE) y TipoHabitacion (SENCILLA, DOBLE,
+SUITE).
+4.2 Cambios manuales de estado de habitación
+Solo ADMIN, solo con PATCH.
+Origen
+Destinos permitidos
+DISPONIBLE
+LIMPIEZA, MANTENIMIENTO
+LIMPIEZA
+DISPONIBLE, MANTENIMIENTO
+MANTENIMIENTO
+DISPONIBLE, LIMPIEZA
+OCUPADA
+Ninguno (409)
+Cualquier cambio manual hacia OCUPADA, o al mismo estado actual, responde 409. Un USER que
+intente cambiar un estado recibe 403.
+4
+Proyecto Final · Sistema de Gestión de Reservas Hoteleras
+4.3 Entidades
+Huésped
+Campo
+Regla
+nombre, apellido
+Obligatorios, 2 a 50 caracteres
+email
+Formato válido. Se guarda en minúsculas. Único entre ACTIVOS
+telefono
+Exactamente 10 dígitos. Único entre ACTIVOS
+tipoDocumento
+Obligatorio (TipoDocumento)
+numeroDocumento
+Obligatorio, texto de 8 a 20 caracteres. Único entre ACTIVOS junto con
+tipoDocumento
+nacionalidad
+Obligatoria
+estadoRegistro
+Inicial: ACTIVO
+Habitación
+Campo
+Regla
+numero
+Entero mayor a 0. Único entre ACTIVOS
+tipo
+Obligatorio (TipoHabitacion)
+precio
+Mayor a 0. Un cambio de precio no afecta las reservas ya creadas
+capacidad
+Mínimo 1. Si hay una reserva vigente, no puede ser menor que su
+numeroPersonas (409)
+estado
+Inicial: DISPONIBLE
+estadoRegistro
+Inicial: ACTIVO
+5
+Proyecto Final · Sistema de Gestión de Reservas Hoteleras
+Reserva
+Campo
+Regla
+idHuesped
+Obligatorio. El huésped debe existir y estar ACTIVO. No cambia después
+de crear
+idHabitacion
+Obligatorio. La habitación debe existir, estar ACTIVA y DISPONIBLE. No
+cambia después de crear
+fechaEntrada, fechaSalida
+Formato yyyy-MM-dd. Solo se exige fechaEntrada < fechaSalida
+numeroPersonas
+Entre 1 y la capacidad de la habitación (409 si la excede). Se fija al crear
+precioNoche
+Copia del precio de la habitación al crear. No lo envía el cliente
+precioTotal
+estado
+estadoRegistro
+Lo calcula y almacena el backend: noches × precioNoche, con noches =
+fechaSalida − fechaEntrada en días. Se recalcula cuando cambian las
+fechas. No lo envía el cliente
+Inicial: CONFIRMADA
+Inicial: ACTIVO
+Usuario (gestionado por el Authorization Server): username de 5 a 20 caracteres (letras, números,
+punto, guion y guion bajo), password de 8 a 64 caracteres con al menos una letra y un número
+(BCrypt, nunca devuelta), rol obligatorio (ADMIN o USER) y estadoRegistro.
+5. Reglas transversales
+5.1 Borrado lógico
+Prohibido eliminar registros físicamente: DELETE cambia estadoRegistro a ELIMINADO. Los listados
+(GET /) devuelven solo registros ACTIVOS y GET por id de un registro ELIMINADO responde 404.
+5.2 Unicidad solo entre ACTIVOS
+Entidad
+Campos únicos
+Huésped
+Email, teléfono, documento (tipo y número en conjunto)
+Habitación
+Número
+Usuario
+Username
+No se permite duplicar un valor único en POST, PUT ni PATCH si existe otro registro ACTIVO con el
+mismo valor. Un registro ELIMINADO no bloquea el valor.
+Se valida en la capa de servicio, sin restricciones UNIQUE en la base de datos. Un UNIQUE sobre el
+campo y el estado de registro fallaría en cuanto existan dos registros ELIMINADOS con el mismo valor,
+y los históricos deben conservarse.
+Antes de comparar: trim en todos los campos, email en minúsculas, username sin distinguir
+mayúsculas y teléfono solo con dígitos.
+En PUT y PATCH se excluye el propio registro de la comparación.
+6
+Proyecto Final · Sistema de Gestión de Reservas Hoteleras
+5.3 Validaciones en frontend y backend
+Toda validación debe existir en backend, y toda validación de campos debe existir también en
+frontend. Validar solo en uno de los dos no es suficiente.
+5.4 Manejo de errores HTTP
+Situación
+Código
+Validación incorrecta de campos o idEstado fuera de catálogo
+400
+No autenticado, token inválido o token expirado
+401
+Prohibido por rol
+403
+Recurso inexistente (incluye consulta pública por id de un registro ELIMINADO)
+404
+Violación de regla de negocio
+409
+Error interno
+500
+Microservicio dependiente no disponible
+503
+Al crear una reserva: huésped o habitación inexistentes responden 404. Huésped o habitación
+ELIMINADOS, o habitación que no está DISPONIBLE, responden 409.
+6. Especificación por módulo
+Los endpoints se listan relativos a la ruta del módulo en el Gateway (sección 2.2).
+6.1 Usuarios (Authorization Server)
+Método
+Endpoint
+Rol
+POST
+/
+ADMIN
+GET
+/
+ADMIN
+GET
+/{id}
+ADMIN
+PUT
+/{id}
+ADMIN
+DELETE
+/{id}
+ADMIN
+El Authorization Server ya implementa las reglas de usuario de la sección 4.3. Además:
+Los usuarios ELIMINADOS no pueden autenticarse.
+No se puede eliminar al propio usuario ni al último ADMIN activo (409).
+Frontend: validaciones de longitud y formato, guards que impidan el acceso a USER y manejo de
+errores 401, 403 y 409.
+7
+Proyecto Final · Sistema de Gestión de Reservas Hoteleras
+Proyecto Final · Sistema de Gestión de Reservas Hoteleras 8
+6.2 Huéspedes
+Método Endpoint Rol
+POST / USER, ADMIN
+GET / USER, ADMIN
+GET /{id} USER, ADMIN
+GET /id-huesped/{id} Consumo interno entre microservicios. No se
+mapea en Angular. Devuelve el registro sin
+importar su estadoRegistro
+PUT /{id} USER, ADMIN
+DELETE /{id} ADMIN
+Campos y validaciones: sección 4.3.
+No se puede eliminar un huésped con reservas CONFIRMADA o EN_CURSO (409).
+6.3 Habitaciones
+Método Endpoint Rol
+POST / ADMIN
+GET / USER, ADMIN
+GET /{id} USER, ADMIN
+GET /id-habitacion/{id} Consumo interno entre microservicios. No se
+mapea en Angular. Devuelve el registro sin
+importar su estadoRegistro
+PUT /{id} ADMIN
+PATCH /{id}/estado/{idEstado} ADMIN
+DELETE /{id} ADMIN
+Campos y validaciones: sección 4.3.
+El estado cambia únicamente con PATCH, siguiendo la matriz de la sección 4.2. El PUT ignora cualquier
+estado que reciba.
+Una habitación OCUPADA no puede cambiar de estado manualmente ni eliminarse (409), pero sí
+puede editarse con PUT. Solo vuelve a otro estado por finalización o cancelación de su reserva.
+El resto de habitaciones (DISPONIBLE, LIMPIEZA, MANTENIMIENTO) sí se puede eliminar.
+6.4 Reservas
+Método
+Endpoint
+Rol
+POST
+/
+USER, ADMIN
+GET
+/
+USER, ADMIN
+GET
+/{id}
+USER, ADMIN
+PUT
+/{id}
+USER, ADMIN
+PATCH
+/{idReserva}/estado/{idEstado}
+USER, ADMIN
+DELETE
+/{id}
+ADMIN
+Reglas generales
+Una habitación solo puede tener una reserva vigente (CONFIRMADA o EN_CURSO) a la vez, sin
+importar las fechas.
+Huésped y habitación no cambian después de crear la reserva, en ningún estado. Un PUT con valores
+distintos responde 409. Para cambiarlos se cancela y se crea otra reserva.
+La respuesta de una reserva incluye los datos del huésped y de la habitación, consultados por Feign.
+DELETE solo procede en reservas FINALIZADA o CANCELADA y no afecta a la habitación. En
+CONFIRMADA o EN_CURSO responde 409. Las reservas eliminadas dejan de aparecer en los listados,
+pero siguen en los reportes.
+Integridad Reserva ↔ Habitación
+Evento
+Reserva
+Habitación
+Crear reserva
+Nace CONFIRMADA
+DISPONIBLE → OCUPADA
+(automático)
+Check-in
+CONFIRMADA → EN_CURSO
+Permanece OCUPADA
+Check-out
+EN_CURSO → FINALIZADA
+OCUPADA → LIMPIEZA
+Cancelación (solo desde
+CONFIRMADA)
+CONFIRMADA → CANCELADA
+OCUPADA → DISPONIBLE
+Una habitación en LIMPIEZA o MANTENIMIENTO no se puede reservar hasta que un ADMIN la pase a
+DISPONIBLE.
+Transiciones válidas con PATCH de estado: 1→2 (check-in), 2→3 (check-out) y 1→4 (cancelación).
+Cualquier otra, incluido repetir el estado actual o volver a CONFIRMADA, responde 409. Un idEstado
+fuera de 1 a 4 responde 400 y una reserva inexistente responde 404.
+Orden de operaciones al crear una reserva
+Validar el huésped (Feign).
+Cambiar la habitación de DISPONIBLE a OCUPADA (Feign).
+Calcular precioNoche y precioTotal, y guardar la reserva.
+Si falla un paso posterior, se compensa revirtiendo el cambio en la habitación. Check-out y cancelación
+siguen la misma lógica: cambiar la reserva y la habitación, compensando si falla alguno.
+9
+Proyecto Final · Sistema de Gestión de Reservas Hoteleras
+Modificación de reservas
+La modificación depende exclusivamente de si el check-in ya fue realizado. En todos los casos solo se
+modifican fechas, y al cambiarlas el backend recalcula precioTotal.
+Estado
+Se puede modificar
+No se puede
+CONFIRMADA
+Fecha de entrada y fecha de salida
+EN_CURSO
+FINALIZADA
+CANCELADA
+Únicamente la fecha de salida, que debe
+ser mayor que la fecha de entrada (se
+puede ampliar o acortar)
+Cambiar habitación o huésped
+Modificar fecha de entrada, cancelar,
+cambiar habitación
+Nada (solo consulta histórica)
+Cualquier modificación
+Nada (solo consulta histórica)
+Cualquier modificación
+Siempre debe cumplirse fechaEntrada < fechaSalida.
+7. Reportes (solo ADMIN)
+Un USER que intente consultarlos recibe 403. Son endpoints aparte de los listados, no filtran por
+estado ni por estadoRegistro y no llevan filtros ni paginación.
+Endpoint
+Contenido
+GET /api/reservas/reportes/historico
+Todas las reservas sin importar su estado ni su
+estadoRegistro, incluidas las CANCELADAS y las
+ELIMINADAS
+GET /api/reservas/reportes/por-estado
+Reservas agrupadas por EstadoReserva, incluidas las
+ELIMINADAS, que se identifican por su estadoRegistro
+Los datos de huéspedes y habitaciones eliminados se obtienen con los endpoints internos
+/id-huesped/{id} e /id-habitacion/{id}, que devuelven el registro sin importar su estadoRegistro.
+8. Requerimientos del frontend
+8.1 Tecnología y estructura
+Angular con servicios HTTP, formularios reactivos, guards por rol e interceptor JWT.
+Todas las peticiones van al Gateway.
+El frontend valida los mismos campos y formatos que el backend, pero no decide reglas de negocio:
+habilita o deshabilita acciones según el rol y el estado que devuelve el backend.
+10
+Proyecto Final · Sistema de Gestión de Reservas Hoteleras
+Proyecto Final · Sistema de Gestión de Reservas Hoteleras 11
+8.2 Pantallas mínimas
+Pantalla Roles con acceso
+Login (auth/login) Público
+Huéspedes: listado, alta, edición y eliminación USER (sin eliminar), ADMIN
+Habitaciones: listado USER, ADMIN
+Habitaciones: alta, edición, eliminación y cambio de estado ADMIN
+Reservas: listado, alta, edición, check-in, check-out, cancelación USER, ADMIN
+Reservas: eliminación ADMIN
+Usuarios: gestión ADMIN
+Reportes ADMIN
+El guard por rol impide navegar a una pantalla sin permiso, y la interfaz esconde o deshabilita las
+acciones que el rol o el estado no permiten (por ejemplo, cancelar una reserva EN_CURSO).
+8.3 Mensajes por código HTTP
+Código Comportamiento esperado
+400 Mostrar los errores de validación en los campos correspondientes
+401 Informar que la sesión expiró, limpiar el token y redirigir a auth/login
+403 Informar que no se tiene permiso para la acción
+404 Informar que el recurso no existe
+409 Mostrar el mensaje de la regla de negocio incumplida
+500 Mostrar un mensaje de error inesperado
+503 Informar que el servicio no está disponible y sugerir intentar más tarde
+9. Casos de prueba obligatorios
+Todos deben funcionar desde el frontend y desde el backend.
+Módulo Caso Resultado
+Reservas Crear con habitación DISPONIBLE OK, la habitación pasa a OCUPADA
+Reservas Crear con habitación OCUPADA 409
+Reservas Crear con habitación en LIMPIEZA o
+MANTENIMIENTO
+409
+Reservas Check-in OK, la habitación sigue OCUPADA
+Reservas Check-out desde EN_CURSO OK, la habitación pasa a LIMPIEZA
+Proyecto Final · Sistema de Gestión de Reservas Hoteleras 12
+Módulo Caso Resultado
+Reservas Check-out desde CONFIRMADA 409
+Reservas Cancelar CONFIRMADA OK, la habitación pasa a DISPONIBLE
+Reservas Cancelar EN_CURSO 409
+Reservas Modificar fechas antes del check-in OK
+Reservas Modificar fecha de entrada después del
+check-in
+409
+Reservas Modificar fecha de salida después del
+check-in
+OK
+Reservas Modificar la habitación o el huésped en
+cualquier estado
+409
+Reservas Crear una reserva y luego modificar sus
+fechas
+precioTotal se calcula al crear y se
+recalcula al modificar
+Reservas Eliminar una reserva CONFIRMADA 409
+Habitaciones Eliminar DISPONIBLE OK
+Habitaciones Eliminar OCUPADA 409
+Habitaciones ADMIN cambia LIMPIEZA a DISPONIBLE OK
+Habitaciones ADMIN cambia el estado de una habitación
+OCUPADA
+409
+Habitaciones USER cambia cualquier estado 403
+Huéspedes Email duplicado de un ACTIVO 409
+Huéspedes Email duplicado de un ELIMINADO OK
+Huéspedes Email con mayúsculas Se guarda en minúsculas
+Huéspedes Eliminar con reserva CONFIRMADA o
+EN_CURSO
+409
+Usuarios Crear usuario como ADMIN OK
+Usuarios Crear usuario como USER 403
+Reportes Consultar como USER 403
+Reportes Histórico de reservas como ADMIN Incluye reservas sin importar estado
+ni estadoRegistro
+Reportes Histórico por estado como ADMIN Incluye reservas ELIMINADAS
+10. Criterios de evaluación
+Arquitectura y diseño
+Microservicios bien separados
+API Gateway obligatorio
+Eureka funcional
+Integración correcta con el Authorization Server
+Frontend Angular
+Uso correcto de Angular y formularios reactivos
+Validaciones completas
+Guards por rol e interceptor JWT
+Reglas de negocio en backend
+Estados correctos y transiciones válidas
+Integridad Reserva ↔ Habitación
+Unicidad entre ACTIVOS
+Validaciones y errores
+Validaciones en frontend y backend
+Uso correcto de 400, 401, 403, 404, 409 y 503
+Mensajes claros
+Calidad del código
+Capas bien definidas y sin lógica en controllers
+Código reutilizable
+Manejo correcto de excepciones
+11. Errores graves (causales de rechazo)
+Frontend: no usar Angular, no usar formularios reactivos, ignorar roles, permitir acciones inválidas.
+Backend: no usar API Gateway, no usar Eureka, replicar la autenticación o la gestión de credenciales
+dentro de los microservicios, ignorar reglas de negocio, permitir cambiar la habitación de una reserva.
+La lógica de negocio no se negocia: toda regla incumplida hace fallar el caso de prueba asociado, y los
+errores graves son causal de rechazo
