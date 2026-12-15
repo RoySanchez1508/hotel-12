@@ -7,144 +7,107 @@ import com.rojasu.commons.enums.EstadoRegistro;
 import com.rojasu.commons.exceptions.ConflictoException;
 import com.rojasu.commons.exceptions.DatoInvalidoException;
 import com.rojasu.commons.exceptions.RecursoNoEncontradoException;
+import com.rojasu.habitacion.client.ReservasClient;
 import com.rojasu.habitacion.entity.Habitacion;
 import com.rojasu.habitacion.mapper.HabitacionMapper;
 import com.rojasu.habitacion.repository.HabitacionRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Transactional
+@Slf4j
 public class HabitacionServiceImpl implements HabitacionService {
-
-    private static final Map<EstadoHabitacion, Set<EstadoHabitacion>> TRANSICIONES_MANUALES =
-            new EnumMap<>(EstadoHabitacion.class);
-
-    static {
-        TRANSICIONES_MANUALES.put(EstadoHabitacion.DISPONIBLE, EnumSet.of(EstadoHabitacion.LIMPIEZA, EstadoHabitacion.MANTENIMIENTO));
-        TRANSICIONES_MANUALES.put(EstadoHabitacion.LIMPIEZA, EnumSet.of(EstadoHabitacion.DISPONIBLE, EstadoHabitacion.MANTENIMIENTO));
-        TRANSICIONES_MANUALES.put(EstadoHabitacion.MANTENIMIENTO, EnumSet.of(EstadoHabitacion.DISPONIBLE, EstadoHabitacion.LIMPIEZA));
-        TRANSICIONES_MANUALES.put(EstadoHabitacion.OCUPADA, EnumSet.noneOf(EstadoHabitacion.class));
-    }
 
     private final HabitacionRepository repository;
     private final HabitacionMapper mapper;
+    private final ReservasClient reservasClient;
 
     @Override
+    @Transactional(readOnly = true)
     public List<HabitacionResponse> listar() {
+        log.info("Listando habitaciones activas");
         return repository.findByEstadoRegistro(EstadoRegistro.ACTIVO).stream()
                 .map(mapper::entidadAResponse)
                 .toList();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public HabitacionResponse obtenerPorId(Long id) {
         return mapper.entidadAResponse(obtenerActiva(id));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public HabitacionResponse obtenerPorIdInterno(Long id) {
+        log.info("Buscando habitacion por id sin filtrar estadoRegistro: {}", id);
         Habitacion habitacion = repository.findById(id).orElseThrow(
                 () -> new RecursoNoEncontradoException("No existe la habitacion con id: " + id));
         return mapper.entidadAResponse(habitacion);
     }
 
     @Override
-    @Transactional
     public HabitacionResponse registrar(HabitacionRequest request) {
+        validarRequest(request);
         Habitacion nueva = mapper.requestAEntidad(request);
 
         validarNumeroUnico(nueva.getNumero(), null);
 
-        // estado = DISPONIBLE y estadoRegistro = ACTIVO por @Builder.Default de la entidad
-        return mapper.entidadAResponse(repository.save(nueva));
+        log.info("Registrando habitacion numero {}", nueva.getNumero());
+        repository.saveAndFlush(nueva);
+        return mapper.entidadAResponse(nueva);
     }
 
     @Override
-    @Transactional
     public HabitacionResponse actualizar(HabitacionRequest request, Long id) {
+        validarRequest(request);
         Habitacion actual = obtenerActiva(id);
         Habitacion cambios = mapper.requestAEntidad(request);
 
-        // PUT ignora el estado: se conserva el estado y estadoRegistro vigente
         validarNumeroUnico(cambios.getNumero(), id);
+        validarCapacidadConReservasVigentes(actual, cambios.getCapacidad());
 
-        // TODO: al reducir capacidad, validar via Feign contra Reservas que no sea
-        //  inferior al numeroPersonas de una reserva vigente (409). Bloqueado hasta el
-        //  microservicio de Reservas exponer ese endpoint.
+        log.info("Actualizando habitacion activa con id: {}", id);
+        actual.actualizar(cambios.getNumero(), cambios.getTipoHabitacion(),
+                cambios.getPrecio(), cambios.getCapacidad());
 
-        Habitacion actualizada = Habitacion.builder()
-                .id(actual.getId())
-                .numero(cambios.getNumero())
-                .tipoHabitacion(cambios.getTipoHabitacion())
-                .precio(cambios.getPrecio())
-                .capacidad(cambios.getCapacidad())
-                .estadoHabitacion(actual.getEstadoHabitacion())
-                .estadoRegistro(actual.getEstadoRegistro())
-                .build();
-
-        return mapper.entidadAResponse(repository.save(actualizada));
+        repository.saveAndFlush(actual);
+        return mapper.entidadAResponse(actual);
     }
 
     @Override
-    @Transactional
     public void eliminar(Long id) {
         Habitacion actual = obtenerActiva(id);
 
-        if (EstadoHabitacion.OCUPADA == actual.getEstadoHabitacion()) {
-            throw new ConflictoException("No se puede eliminar una habitacion OCUPADA");
-        }
-
-        // Borrado logico: nunca se elimina fisicamente el registro
-        Habitacion eliminada = Habitacion.builder()
-                .id(actual.getId())
-                .numero(actual.getNumero())
-                .tipoHabitacion(actual.getTipoHabitacion())
-                .precio(actual.getPrecio())
-                .capacidad(actual.getCapacidad())
-                .estadoHabitacion(actual.getEstadoHabitacion())
-                .estadoRegistro(EstadoRegistro.ELIMINADO)
-                .build();
-
-        repository.save(eliminada);
+        log.info("Eliminando logicamente habitacion activa con id: {}", id);
+        actual.eliminar();
+        repository.saveAndFlush(actual);
     }
 
     @Override
-    @Transactional
     public HabitacionResponse cambiarEstado(Long id, Integer idEstado) {
         Habitacion actual = obtenerActiva(id);
-        EstadoHabitacion destino = estadoPorCodigo(idEstado);
 
-        if (destino == actual.getEstadoHabitacion()) {
-            throw new ConflictoException("La habitacion ya esta en estado " + destino);
-        }
-        if (EstadoHabitacion.OCUPADA == destino) {
-            throw new ConflictoException("El estado OCUPADA solo se asigna automaticamente por una reserva");
-        }
-        if (!TRANSICIONES_MANUALES.get(actual.getEstadoHabitacion()).contains(destino)) {
-            throw new ConflictoException(
-                    "Transicion invalida: " + actual.getEstadoHabitacion() + " -> " + destino);
-        }
+        log.info("Cambio manual de estado: habitacion {} -> codigo {}", id, idEstado);
+        actual.cambiarEstadoManual(estadoPorCodigo(idEstado));
+        repository.saveAndFlush(actual);
+        return mapper.entidadAResponse(actual);
+    }
 
-        Habitacion cambiada = Habitacion.builder()
-                .id(actual.getId())
-                .numero(actual.getNumero())
-                .tipoHabitacion(actual.getTipoHabitacion())
-                .precio(actual.getPrecio())
-                .capacidad(actual.getCapacidad())
-                .estadoHabitacion(destino)
-                .estadoRegistro(actual.getEstadoRegistro())
-                .build();
+    @Override
+    public HabitacionResponse cambiarEstadoReserva(Long id, Integer idEstado) {
+        Habitacion actual = obtenerActiva(id);
 
-        return mapper.entidadAResponse(repository.save(cambiada));
+        log.info("Cambio automatico de estado (reserva): habitacion {} -> codigo {}", id, idEstado);
+        actual.cambiarEstadoReserva(estadoPorCodigo(idEstado));
+        repository.saveAndFlush(actual);
+        return mapper.entidadAResponse(actual);
     }
 
     private Habitacion obtenerActiva(Long id) {
@@ -158,6 +121,24 @@ public class HabitacionServiceImpl implements HabitacionService {
                 .ifPresent(encontrada -> {
                     throw new ConflictoException("Ya existe una habitacion ACTIVA con el numero: " + numero);
                 });
+    }
+
+    // Prompt 6.B: no reducir la capacidad por debajo del numeroPersonas de una reserva vigente (409)
+    private void validarCapacidadConReservasVigentes(Habitacion actual, Integer nuevaCapacidad) {
+        if (nuevaCapacidad >= actual.getCapacidad()) {
+            return;
+        }
+        log.info("Validando contra Reservas: habitacion {} con capacidad reducida a {}",
+                actual.getId(), nuevaCapacidad);
+        if (reservasClient.existeReservaSobreCapacidad(actual.getId(), nuevaCapacidad.longValue())) {
+            throw new ConflictoException(
+                    "No se puede reducir la capacidad por debajo del numero de personas de una reserva vigente");
+        }
+    }
+
+    private void validarRequest(HabitacionRequest request) {
+        if (request == null)
+            throw new DatoInvalidoException("Los datos de la habitacion son requeridos");
     }
 
     // Catalogo del prompt: 1=DISPONIBLE, 2=OCUPADA, 3=LIMPIEZA, 4=MANTENIMIENTO

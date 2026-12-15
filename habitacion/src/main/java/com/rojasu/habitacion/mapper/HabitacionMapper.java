@@ -16,12 +16,11 @@ public class HabitacionMapper implements CommonMapper<HabitacionRequest, Habitac
 
     @Override
     public Habitacion requestAEntidad(HabitacionRequest request) {
-        return Habitacion.builder()
-                .numero(request.numeroHabitacion().intValue())
-                .tipoHabitacion(parseTipo(request.tipoDeHabitacion()))
-                .precio(BigDecimal.valueOf(request.precioHabitacion()))
-                .capacidad(request.capacidadHabitacion().intValue())
-                .build();
+        return Habitacion.crear(
+                request.numeroHabitacion().intValue(),
+                parseTipo(request.tipoDeHabitacion()),
+                BigDecimal.valueOf(request.precioHabitacion()),
+                request.capacidadHabitacion().intValue());
     }
 
     @Override
