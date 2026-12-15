@@ -11,7 +11,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -31,15 +30,14 @@ import java.time.temporal.ChronoUnit;
 public class Reserva {
 
     @Id
-    @SequenceGenerator(name = "reserva_seq_gen", sequenceName = "SEQ_RESERVAS", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "reserva_seq_gen")
-    @Column(name = "ID", nullable = false)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "ID_RESERVAS", nullable = false, precision = 10)
     private Long id;
 
-    @Column(name = "HUESPED_ID", nullable = false)
+    @Column(name = "ID_HUESPED", nullable = false, precision = 10)
     private Long idHuesped;
 
-    @Column(name = "HABITACION_ID", nullable = false)
+    @Column(name = "ID_HABITACION", nullable = false, precision = 10)
     private Long idHabitacion;
 
     @Column(name = "FECHA_ENTRADA", nullable = false)
@@ -48,17 +46,17 @@ public class Reserva {
     @Column(name = "FECHA_SALIDA", nullable = false)
     private LocalDate fechaSalida;
 
-    @Column(name = "NUMERO_PERSONAS", nullable = false)
+    @Column(name = "NUMERO_PERSONAS", nullable = false, precision = 10)
     private Long numeroPersonas;
 
     @Column(name = "PRECIO_NOCHE", nullable = false, precision = 10, scale = 2)
     private BigDecimal precioNoche;
 
-    @Column(name = "PRECIO_TOTAL", nullable = false, precision = 12, scale = 2)
+    @Column(name = "PRECIO_TOTAL", nullable = false, precision = 10, scale = 2)
     private BigDecimal precioTotal;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "ESTADO_RESERVA", nullable = false, length = 20)
+    @Column(name = "ESTADO", nullable = false, length = 20)
     private EstadoReserva estadoReserva;
 
     @Enumerated(EnumType.STRING)
