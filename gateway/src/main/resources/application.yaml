@@ -32,10 +32,9 @@ spring:
             - id: ruta-habitacion
               uri: lb://habitacion
               predicates:
-                - Path=/api/habitaciones/**
+                - Path=/api/habitacion/**
               filters:
                 - StripPrefix=2
-                - PrefixPath=/habitacion
     loadbalancer:
       enabled: true
 eureka:
