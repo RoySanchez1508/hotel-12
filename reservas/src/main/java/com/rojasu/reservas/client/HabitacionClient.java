@@ -11,7 +11,7 @@ public interface HabitacionClient {
     @GetMapping("/habitacion/id-habitacion/{id}")
     HabitacionResponse obtenerHabitacionSinFiltrarEstado(@PathVariable("id") Long id);
 
-    @PatchMapping("/habitacion/{id}/estado/{idEstado}")
+    @PatchMapping("/habitacion/{id}/estado-reserva/{idEstado}")
     HabitacionResponse cambiarEstado(@PathVariable("id") Long id,
                                      @PathVariable("idEstado") Long idEstado);
 }
