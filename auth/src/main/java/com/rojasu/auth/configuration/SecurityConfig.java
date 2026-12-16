@@ -81,8 +81,8 @@ public class SecurityConfig {
 
         http
                 .authorizeHttpRequests((authorize) -> authorize
-                        .requestMatchers("/api/usuarios/login").permitAll()  // unico endpoint publico (ruta del prompt)
-                        .requestMatchers("/api/usuarios/**").hasRole("ADMIN") // gestion de usuarios: solo ADMIN (§9.A)
+                        .requestMatchers("/api/login").permitAll()  // unico endpoint publico (ruta del prompt)
+                        .requestMatchers("/admin/**").hasRole("ADMIN") // gestion de usuarios: solo ADMIN (§9.A)
                         .anyRequest().authenticated()
                 )
                 // Sin sesiones ni cookies: la autenticación va en el token, por eso se desactiva CSRF

@@ -14,7 +14,7 @@ import java.security.Principal;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/api/usuarios")
+@RequestMapping("/admin/usuarios")
 @AllArgsConstructor
 public class UsuarioController {
 

@@ -8,6 +8,9 @@ import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.server.resource.authentication.ReactiveJwtAuthenticationConverter;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+
+import java.util.List;
 
 @Configuration
 @EnableWebFluxSecurity
@@ -28,9 +31,18 @@ public class GatewaySecurityConfig {
 
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
+                // CORS: Angular en desarrollo (4200). Igual que el gateway de Citas_Medicas.
+                .cors(cors -> cors.configurationSource(request -> {
+                    CorsConfiguration corsConfiguration = new CorsConfiguration();
+                    corsConfiguration.setAllowedOrigins(List.of("http://localhost:4200"));
+                    corsConfiguration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+                    corsConfiguration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+                    corsConfiguration.setAllowCredentials(true);
+                    return corsConfiguration;
+                }))
                 .authorizeExchange(exchanges -> exchanges
                         // Login: unico acceso anonimo (el user se autentica contra auth)
-                        .pathMatchers(HttpMethod.POST, "/api/usuarios/login").permitAll()
+                        .pathMatchers(HttpMethod.POST, "/api/login").permitAll()
 
                         // Documentacion (Swagger) sin token: no expone datos, solo contratos
                         .pathMatchers("/api/huespedes/swagger-ui/**", "/api/huespedes/v3/api-docs/**",
