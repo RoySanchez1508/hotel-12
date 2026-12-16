@@ -2,6 +2,7 @@ package com.rojasu.auth.services;
 
 import com.rojasu.auth.entities.Usuario;
 import com.rojasu.auth.repositories.UsuarioRepository;
+import com.rojasu.commons.enums.EstadoRegistro;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -24,7 +25,10 @@ public class CustomUserDetails implements UserDetailsService {
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         log.info("Buscando usuario {}", username);
 
-        Usuario usuario = usuarioRepository.findByUsername(username)
+        // Un usuario ELIMINADO no puede autenticarse (§9.A). No se revela si existe
+        // o no: el UsernameNotFoundException termina en "Credenciales inválidas".
+        Usuario usuario = usuarioRepository
+                .findByUsernameIgnoreCaseAndEstadoRegistro(username, EstadoRegistro.ACTIVO)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario " + username + " no encontrado"));
 
         // Cada Rol (ej. "ROLE_ADMIN") se convierte en una autoridad de Spring Security.

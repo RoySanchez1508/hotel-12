@@ -14,5 +14,5 @@ public interface UsuarioService {
 
     UsuarioResponse actualizar(String username, UsuarioUpdateRequest request);
 
-    void eliminar(String username);
+    void eliminar(String username, String solicitante);
 }
