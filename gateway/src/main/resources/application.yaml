@@ -16,26 +16,21 @@ spring:
           x-forwarded:
             prefix-enabled: true
           routes:
-            # ---------- RUTA 0: Authorization Server ----------
-            # auth no se registra en Eureka; se enruta directo a su puerto fijo.
-            - id: ruta-usuarios
-              uri: http://localhost:9000
-              predicates:
-                - Path=/api/usuarios/**
-
-            # ---------- RUTAS hacia Authorization Server ----------
+            # ---------- RUTA 0: Login hacia el Authorization Server ----------
+            # auth no se registra en Eureka; se enruta directo a su puerto fijo (9000).
+            # El AuthController sirve /api/login, asi que no se reescribe nada.
             - id: ruta-login
-              uri: ${AUTH_SERVER_URL:http://localhost:8080}
+              uri: ${AUTH_SERVER_URL:http://localhost:9000}
               predicates:
                 - Path=/api/login
 
+            # ---------- RUTA 0b: gestion de usuarios (/api/usuarios -> /admin/usuarios) ----------
             - id: ruta-usuarios
-              uri: ${AUTH_SERVER_URL:http://localhost:8080}
+              uri: ${AUTH_SERVER_URL:http://localhost:9000}
               predicates:
                 - Path=/api/usuarios,/api/usuarios/**
               filters:
-                - StripPrefix=2
-                - PrefixPath=/admin/usuarios
+                - RewritePath=/api/usuarios(?<segment>/?.*), /admin/usuarios$\{segment}
 
             # ---------- RUTA 1: hacia huesped ----------
             # Quita /api/huespedes y reenvía al endpoint raíz correspondiente del servicio.

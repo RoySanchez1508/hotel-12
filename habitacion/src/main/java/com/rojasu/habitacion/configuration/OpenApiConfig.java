@@ -14,6 +14,7 @@ import java.util.List;
 
 @Configuration
 public class OpenApiConfig {
+    private final String schemaName = "bearerAuth";
 
     @Bean
     public OpenAPI openAPI(){
@@ -29,12 +30,12 @@ public class OpenApiConfig {
                                 .url("http://localhost:8081")
                                 .description("Servidor de localhost")
                 ))
-                .components(new Components().addSecuritySchemes("bearerAuth",
+                .components(new Components().addSecuritySchemes(schemaName,
                         new SecurityScheme()
+                                .name(schemaName)
                                 .type(SecurityScheme.Type.HTTP)
                                 .scheme("bearer")
                                 .bearerFormat("JWT")
-                                .description("Pega el JWT obtenido de POST /api/usuarios/login")))
-                .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
+                )).addSecurityItem(new SecurityRequirement().addList(schemaName));
     }
 }
