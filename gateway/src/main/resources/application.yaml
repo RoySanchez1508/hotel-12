@@ -23,6 +23,20 @@ spring:
               predicates:
                 - Path=/api/usuarios/**
 
+            # ---------- RUTAS hacia Authorization Server ----------
+            - id: ruta-login
+              uri: ${AUTH_SERVER_URL:http://localhost:8080}
+              predicates:
+                - Path=/api/login
+
+            - id: ruta-usuarios
+              uri: ${AUTH_SERVER_URL:http://localhost:8080}
+              predicates:
+                - Path=/api/usuarios,/api/usuarios/**
+              filters:
+                - StripPrefix=2
+                - PrefixPath=/admin/usuarios
+
             # ---------- RUTA 1: hacia huesped ----------
             # Quita /api/huespedes y reenvía al endpoint raíz correspondiente del servicio.
             - id: ruta-huesped
