@@ -52,7 +52,7 @@ spring:
             - id: ruta-habitacion-swagger
               uri: lb://habitacion
               predicates:
-                - Path=/api/habitacion/swagger-ui/**, /api/habitacion/v3/api-docs/**
+                - Path=/api/habitacion/**
               filters:
                 - StripPrefix=2
 
