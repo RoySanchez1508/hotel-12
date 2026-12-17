@@ -41,8 +41,4 @@ public class Usuario {
             inverseJoinColumns = @JoinColumn(name = "ID_ROL")
     )
     private Set<Rol> roles;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "ESTADO_REGISTRO", nullable = false, length = 20)
-    private EstadoRegistro estadoRegistro = EstadoRegistro.ACTIVO;
 }

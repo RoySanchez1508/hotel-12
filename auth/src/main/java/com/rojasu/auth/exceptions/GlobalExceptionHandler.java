@@ -24,7 +24,6 @@ import java.util.List;
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
-
     // -------- Nuestras execepciones -------
 
     // 404: el recurso no existe
@@ -93,7 +92,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
     // ---------- Validaciones (sobrescriben a la clase base) ----------
 
-    
+
     // 400: falló @Valid en el @RequestBody cuando algo que tiene valid falla salen estas excepciones
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(

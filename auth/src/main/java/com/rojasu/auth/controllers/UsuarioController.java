@@ -10,7 +10,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
 import java.util.Set;
 
 @RestController
@@ -38,9 +37,8 @@ public class UsuarioController {
     }
 
     @DeleteMapping("/{username}")
-    public ResponseEntity<Void> eliminar(@PathVariable String username, Principal solicitante) {
-        // El subject del JWT es el username de quien hace la petición
-        usuarioService.eliminar(username, solicitante.getName());
+    public ResponseEntity<Void> eliminar(@PathVariable String username) {
+        usuarioService.eliminar(username);
         // 204 No Content: se eliminó y no hay nada que devolver
         return ResponseEntity.noContent().build();
     }
