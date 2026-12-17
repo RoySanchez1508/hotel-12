@@ -24,7 +24,7 @@ public class OpenApiConfig {
                         .description("API para la gestion de habitacion"))
                 .servers(List.of(
                         new Server()
-                                .url("http://localhost:8090/api/habitaciones")
+                                .url("http://localhost:8090/api/habitacion")
                                 .description("Servidor de API Gateway"),
                         new Server()
                                 .url("http://localhost:8081")
