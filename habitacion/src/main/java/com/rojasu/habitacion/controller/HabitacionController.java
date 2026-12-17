@@ -17,6 +17,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -66,6 +67,9 @@ public class HabitacionController extends CrudController<HabitacionRequest, Habi
     }
 
     @PatchMapping("/{id}/estado-reserva/{idEstado}")
+    // Alias POST para llamadas internas Feign: HttpURLConnection (cliente por defecto de
+    // OpenFeign sin feign-hc5) no soporta PATCH. No altera el contrato publico (sigue PATCH).
+    @PostMapping("/{id}/estado-reserva/{idEstado}")
     @Operation(summary = "Cambio automatico de estado provocado por una reserva (uso interno entre microservicios)")
     @ApiResponse(responseCode = "200", description = "Estado actualizado")
     @ApiResponse(responseCode = "400", description = "idEstado fuera del catalogo 1-4",
