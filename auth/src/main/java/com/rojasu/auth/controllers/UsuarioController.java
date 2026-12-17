@@ -26,7 +26,6 @@ public class UsuarioController {
 
     @PostMapping
     public ResponseEntity<UsuarioResponse> registrar(@Valid @RequestBody UsuarioRequest request) {
-        // 201 Created: el POST crea un recurso nuevo
         return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.registrar(request));
     }
 
