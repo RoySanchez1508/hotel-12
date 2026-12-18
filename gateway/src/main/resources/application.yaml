@@ -49,20 +49,24 @@ spring:
               filters:
                 - StripPrefix=2
 
-            - id: ruta-habitacion-swagger
+            # ---------- RUTA 3a: swagger de habitaciones ----------
+            # Swagger vive en la RAIZ del servicio (strip /api/habitaciones), no bajo /habitacion
+            - id: ruta-habitaciones-swagger
               uri: lb://habitacion
               predicates:
-                - Path=/api/habitacion/**
+                - Path=/api/habitaciones/swagger-ui/**, /api/habitaciones/v3/api-docs/**
               filters:
                 - StripPrefix=2
 
-            # ---------- RUTA 3: hacia habitaciones ----------
-            - id: ruta-habitacion
+            # ---------- RUTA 3: hacia habitaciones (ruta oficial PDF: /api/habitaciones) ----------
+            # Strip quita /api/habitaciones y PrefixPath agrega el prefijo real del controller
+            - id: ruta-habitaciones
               uri: lb://habitacion
               predicates:
-                - Path=/api/habitacion/**
+                - Path=/api/habitaciones/**
               filters:
-                - StripPrefix=1
+                - StripPrefix=2
+                - PrefixPath=/habitacion
     loadbalancer:
       enabled: true
 eureka:

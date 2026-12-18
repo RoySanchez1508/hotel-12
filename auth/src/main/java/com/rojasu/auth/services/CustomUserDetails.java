@@ -25,7 +25,10 @@ public class CustomUserDetails implements UserDetailsService {
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         log.info("Buscando usuario {}", username);
 
-        Usuario usuario = usuarioRepository.findByUsername(username)
+        // §9.A: un usuario ELIMINADO no puede autenticarse. El mismo error generico
+        // no revela si el username existe o no.
+        Usuario usuario = usuarioRepository
+                .findByUsernameIgnoreCaseAndEstadoRegistro(username, EstadoRegistro.ACTIVO)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario " + username + " no encontrado"));
 
         // Cada Rol (ej. "ROLE_ADMIN") se convierte en una autoridad de Spring Security.
