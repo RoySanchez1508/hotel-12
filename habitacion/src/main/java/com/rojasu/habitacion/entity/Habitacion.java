@@ -30,11 +30,9 @@ import java.util.Set;
 @Getter
 public class Habitacion {
 
-    // Cambios manuales permitidos (prompt: DISPONIBLE<->LIMPIEZA<->MANTENIMIENTO; OCUPADA cerrada)
     private static final Map<EstadoHabitacion, Set<EstadoHabitacion>> TRANSICIONES_MANUALES =
             new EnumMap<>(EstadoHabitacion.class);
 
-    // Cambios automaticos provocados por reservas (prompt: integridad reserva <-> habitacion)
     private static final Map<EstadoHabitacion, Set<EstadoHabitacion>> TRANSICIONES_RESERVA =
             new EnumMap<>(EstadoHabitacion.class);
 
@@ -108,7 +106,6 @@ public class Habitacion {
         validarActiva();
         validarDatos(numero, tipoHabitacion, precio, capacidad);
 
-        // PUT ignora el estado: solo se modifican datos operativos
         this.numero = numero;
         this.tipoHabitacion = tipoHabitacion;
         this.precio = precio;
@@ -120,11 +117,11 @@ public class Habitacion {
         if (EstadoHabitacion.OCUPADA == this.estadoHabitacion) {
             throw new ConflictoException("No se puede eliminar una habitacion OCUPADA");
         }
-        // Borrado logico: nunca se elimina fisicamente
+
         this.estadoRegistro = EstadoRegistro.ELIMINADO;
     }
 
-    // PATCH manual (solo ADMIN): aplica la matriz de transiciones manuales del prompt
+
     public void cambiarEstadoManual(EstadoHabitacion destino) {
         validarActiva();
         if (destino == this.estadoHabitacion) {
@@ -140,8 +137,6 @@ public class Habitacion {
         this.estadoHabitacion = destino;
     }
 
-    // Cambio automatico provocado por Reservas: ignorado el rol, validado contra la tabla de integridad.
-    // Idempotente si ya esta en el estado destino (usa la compensacion de Reservas).
     public void cambiarEstadoReserva(EstadoHabitacion destino) {
         validarActiva();
         if (destino == this.estadoHabitacion) {

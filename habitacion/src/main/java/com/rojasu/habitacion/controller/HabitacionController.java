@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -65,7 +66,10 @@ public class HabitacionController extends CrudController<HabitacionRequest, Habi
         return ResponseEntity.ok(service.cambiarEstado(id, idEstado));
     }
 
-    @PatchMapping("/{id}/estado-reserva/{idEstado}")
+    // Un solo mapping con ambos metodos: anotar @PatchMapping + @PostMapping en el mismo
+    // metodo NO registra los dos (Spring solo fusiona uno) y POST respondia 405.
+    @RequestMapping(value = "/{id}/estado-reserva/{idEstado}",
+            method = {RequestMethod.POST, RequestMethod.PATCH})
     @Operation(summary = "Cambio automatico de estado provocado por una reserva (uso interno entre microservicios)")
     @ApiResponse(responseCode = "200", description = "Estado actualizado")
     @ApiResponse(responseCode = "400", description = "idEstado fuera del catalogo 1-4",
