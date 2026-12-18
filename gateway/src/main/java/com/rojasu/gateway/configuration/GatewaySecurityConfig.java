@@ -47,13 +47,15 @@ public class GatewaySecurityConfig {
                         // Documentacion (Swagger) sin token: no expone datos, solo contratos
                         .pathMatchers("/api/huespedes/swagger-ui/**", "/api/huespedes/v3/api-docs/**",
                                 "/api/huespedes/swagger-ui.html",
-                                "/api/habitacion/swagger-ui/**", "/api/habitacion/v3/api-docs/**",
-                                "/api/habitacion/swagger-ui.html",
+                                "/api/habitaciones/swagger-ui/**", "/api/habitaciones/v3/api-docs/**",
+                                "/api/habitaciones/swagger-ui.html",
                                 "/api/reservas/swagger-ui/**", "/api/reservas/v3/api-docs/**",
                                 "/api/reservas/swagger-ui.html").permitAll()
 
                         // Endpoints internos entre microservicios: NUNCA desde el frontend
                         .pathMatchers("/api/huespedes/id-huesped/**",
+                                "/api/habitaciones/id-habitacion/**",
+                                "/api/habitaciones/*/estado-reserva/**",
                                 "/api/habitacion/id-habitacion/**",
                                 "/api/habitacion/*/estado-reserva/**",
                                 "/api/reservas/huesped/**",
@@ -65,9 +67,9 @@ public class GatewaySecurityConfig {
                         // /api/usuarios: gestion de usuarios, solo ADMIN
                         .pathMatchers("/api/usuarios/**").hasRole("ADMIN")
 
-                        // Habitaciones: consultas USER/ADMIN, escrituras solo ADMIN
-                        .pathMatchers(HttpMethod.GET, "/api/habitacion/**").authenticated()
-                        .pathMatchers("/api/habitacion/**").hasRole("ADMIN")
+                        // Habitaciones: consultas USER/ADMIN, escrituras solo ADMIN (ruta oficial plural)
+                        .pathMatchers(HttpMethod.GET, "/api/habitaciones/**").authenticated()
+                        .pathMatchers("/api/habitaciones/**").hasRole("ADMIN")
 
                         // huesped: borrar solo ADMIN
                         .pathMatchers(HttpMethod.DELETE, "/api/huespedes/**").hasRole("ADMIN")
