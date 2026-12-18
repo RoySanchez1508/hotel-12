@@ -10,15 +10,11 @@ public interface UsuarioService {
 
     Set<UsuarioResponse> listar();
 
-    UsuarioResponse obtenerPorId(Long id);
-
     UsuarioResponse registrar(UsuarioRequest request);
 
-    UsuarioResponse actualizar(String username, UsuarioUpdateRequest request);
+    UsuarioResponse obtener(Long id);
 
-    UsuarioResponse actualizarPorId(Long id, UsuarioUpdateRequest request);
+    UsuarioResponse actualizar(Long id, UsuarioUpdateRequest request);
 
-    void eliminar(String username, String solicitante);
-
-    void eliminarPorId(Long id, String solicitante);
+    void eliminar(Long id);
 }

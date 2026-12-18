@@ -26,9 +26,9 @@ public interface HuespedRepository extends JpaRepository<Huesped, Long> {
     boolean existsByTelefonoAndEstadoRegistroAndIdNot(
             String telefono, EstadoRegistro estadoRegistro, Long id);
 
-    boolean existsByTipoDocumentoAndNumeroDocumentoIgnoreCaseAndEstadoRegistro(
+    boolean existsByTipoDocumentoAndNumeroDocumentoAndEstadoRegistro(
             TipoDocumento tipoDocumento, String numeroDocumento, EstadoRegistro estadoRegistro);
 
-    boolean existsByTipoDocumentoAndNumeroDocumentoIgnoreCaseAndEstadoRegistroAndIdNot(
+    boolean existsByTipoDocumentoAndNumeroDocumentoAndEstadoRegistroAndIdNot(
             TipoDocumento tipoDocumento, String numeroDocumento, EstadoRegistro estadoRegistro, Long id);
 }

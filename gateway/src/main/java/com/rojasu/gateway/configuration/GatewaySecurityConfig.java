@@ -8,9 +8,6 @@ import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.server.resource.authentication.ReactiveJwtAuthenticationConverter;
 import org.springframework.security.web.server.SecurityWebFilterChain;
-import org.springframework.web.cors.CorsConfiguration;
-
-import java.util.List;
 
 @Configuration
 @EnableWebFluxSecurity
@@ -31,16 +28,8 @@ public class GatewaySecurityConfig {
 
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
-                // CORS: Angular en desarrollo (4200). Igual que el gateway de Citas_Medicas.
-                .cors(cors -> cors.configurationSource(request -> {
-                    CorsConfiguration corsConfiguration = new CorsConfiguration();
-                    corsConfiguration.setAllowedOrigins(List.of("http://localhost:4200"));
-                    corsConfiguration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-                    corsConfiguration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-                    corsConfiguration.setAllowCredentials(true);
-                    return corsConfiguration;
-                }))
                 .authorizeExchange(exchanges -> exchanges
+                        .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // Login: unico acceso anonimo (el user se autentica contra auth)
                         .pathMatchers(HttpMethod.POST, "/api/login").permitAll()
 
@@ -56,8 +45,6 @@ public class GatewaySecurityConfig {
                         .pathMatchers("/api/huespedes/id-huesped/**",
                                 "/api/habitaciones/id-habitacion/**",
                                 "/api/habitaciones/*/estado-reserva/**",
-                                "/api/habitacion/id-habitacion/**",
-                                "/api/habitacion/*/estado-reserva/**",
                                 "/api/reservas/huesped/**",
                                 "/api/reservas/habitacion/**").denyAll()
 
@@ -65,9 +52,9 @@ public class GatewaySecurityConfig {
                         .pathMatchers("/api/reservas/reportes/**").hasRole("ADMIN")
 
                         // /api/usuarios: gestion de usuarios, solo ADMIN
-                        .pathMatchers("/api/usuarios/**").hasRole("ADMIN")
+                        .pathMatchers("/api/usuarios", "/api/usuarios/**").hasRole("ADMIN")
 
-                        // Habitaciones: consultas USER/ADMIN, escrituras solo ADMIN (ruta oficial plural)
+                        // Habitaciones: consultas USER/ADMIN, escrituras solo ADMIN
                         .pathMatchers(HttpMethod.GET, "/api/habitaciones/**").authenticated()
                         .pathMatchers("/api/habitaciones/**").hasRole("ADMIN")
 

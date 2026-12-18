@@ -24,40 +24,26 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioService.listar());
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<UsuarioResponse> obtener(@PathVariable Long id) {
+        return ResponseEntity.ok(usuarioService.obtener(id));
+    }
+
     @PostMapping
     public ResponseEntity<UsuarioResponse> registrar(@Valid @RequestBody UsuarioRequest request) {
+        // 201 Created: el POST crea un recurso nuevo
         return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.registrar(request));
     }
 
-    // PDF §6.1: endpoints por ID (el patron \d+ es mas especifico que {username},
-    // asi coexisten sin romper a quien ya consume por username)
-    @GetMapping("/{id:\\d+}")
-    public ResponseEntity<UsuarioResponse> obtenerPorId(@PathVariable Long id) {
-        return ResponseEntity.ok(usuarioService.obtenerPorId(id));
-    }
-
-    @PutMapping("/{id:\\d+}")
-    public ResponseEntity<UsuarioResponse> actualizarPorId(@PathVariable Long id,
-                                                           @Valid @RequestBody UsuarioUpdateRequest request) {
-        return ResponseEntity.ok(usuarioService.actualizarPorId(id, request));
-    }
-
-    @DeleteMapping("/{id:\\d+}")
-    public ResponseEntity<Void> eliminarPorId(@PathVariable Long id, java.security.Principal solicitante) {
-        usuarioService.eliminarPorId(id, solicitante != null ? solicitante.getName() : null);
-        return ResponseEntity.noContent().build();
-    }
-
-    @PutMapping("/{username}")
-    public ResponseEntity<UsuarioResponse> actualizar(@PathVariable String username,
+    @PutMapping("/{id}")
+    public ResponseEntity<UsuarioResponse> actualizar(@PathVariable Long id,
                                                       @Valid @RequestBody UsuarioUpdateRequest request) {
-        return ResponseEntity.ok(usuarioService.actualizar(username, request));
+        return ResponseEntity.ok(usuarioService.actualizar(id, request));
     }
 
-    @DeleteMapping("/{username}")
-    public ResponseEntity<Void> eliminar(@PathVariable String username, java.security.Principal solicitante) {
-        // El subject del JWT es el username de quien solicita (para las reglas §9.A)
-        usuarioService.eliminar(username, solicitante != null ? solicitante.getName() : null);
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        usuarioService.eliminar(id);
         // 204 No Content: se eliminó y no hay nada que devolver
         return ResponseEntity.noContent().build();
     }

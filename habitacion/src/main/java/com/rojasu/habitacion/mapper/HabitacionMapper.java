@@ -8,7 +8,6 @@ import com.rojasu.commons.mapper.CommonMapper;
 import com.rojasu.habitacion.entity.Habitacion;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
 import java.util.Locale;
 
 @Component
@@ -17,10 +16,10 @@ public class HabitacionMapper implements CommonMapper<HabitacionRequest, Habitac
     @Override
     public Habitacion requestAEntidad(HabitacionRequest request) {
         return Habitacion.crear(
-                request.numeroHabitacion().intValue(),
+                request.numeroHabitacion(),
                 parseTipo(request.tipoDeHabitacion()),
-                BigDecimal.valueOf(request.precioHabitacion()),
-                request.capacidadHabitacion().intValue());
+                request.precioHabitacion(),
+                request.capacidadHabitacion());
     }
 
     @Override
@@ -29,7 +28,7 @@ public class HabitacionMapper implements CommonMapper<HabitacionRequest, Habitac
                 entidad.getId(),
                 entidad.getNumero().longValue(),
                 entidad.getTipoHabitacion().name(),
-                entidad.getPrecio().longValue(),
+                entidad.getPrecio(),
                 entidad.getCapacidad().longValue(),
                 entidad.getEstadoHabitacion().name(),
                 entidad.getEstadoRegistro().name()

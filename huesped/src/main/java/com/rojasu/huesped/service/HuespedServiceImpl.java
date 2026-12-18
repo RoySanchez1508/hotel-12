@@ -116,8 +116,8 @@ public class HuespedServiceImpl implements HuespedService {
     }
 
     private void validarDatosUnicos(HuespedRequest request, TipoDocumento tipoDocumento) {
-        String email = request.email().trim().toLowerCase();
-        String telefono = normalizarTelefono(request.telefono());
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        String telefono = request.telefono().trim();
         String numeroDocumento = request.numeroDeDocumento().trim();
 
         if (huespedRepository.existsByEmailIgnoreCaseAndEstadoRegistro(email, EstadoRegistro.ACTIVO))
@@ -126,14 +126,14 @@ public class HuespedServiceImpl implements HuespedService {
         if (huespedRepository.existsByTelefonoAndEstadoRegistro(telefono, EstadoRegistro.ACTIVO))
             throw new ConflictoException("Ya existe un huésped activo con el teléfono: " + telefono);
 
-        if (huespedRepository.existsByTipoDocumentoAndNumeroDocumentoIgnoreCaseAndEstadoRegistro(
+        if (huespedRepository.existsByTipoDocumentoAndNumeroDocumentoAndEstadoRegistro(
                 tipoDocumento, numeroDocumento, EstadoRegistro.ACTIVO))
             throw new ConflictoException("Ya existe un huésped activo con ese tipo y número de documento");
     }
 
     private void validarCambiosUnicos(HuespedRequest request, TipoDocumento tipoDocumento, Long id) {
-        String email = request.email().trim().toLowerCase();
-        String telefono = normalizarTelefono(request.telefono());
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        String telefono = request.telefono().trim();
         String numeroDocumento = request.numeroDeDocumento().trim();
 
         if (huespedRepository.existsByEmailIgnoreCaseAndEstadoRegistroAndIdNot(
@@ -144,7 +144,7 @@ public class HuespedServiceImpl implements HuespedService {
                 telefono, EstadoRegistro.ACTIVO, id))
             throw new ConflictoException("Ya existe otro huésped activo con el teléfono: " + telefono);
 
-        if (huespedRepository.existsByTipoDocumentoAndNumeroDocumentoIgnoreCaseAndEstadoRegistroAndIdNot(
+        if (huespedRepository.existsByTipoDocumentoAndNumeroDocumentoAndEstadoRegistroAndIdNot(
                 tipoDocumento, numeroDocumento, EstadoRegistro.ACTIVO, id))
             throw new ConflictoException("Ya existe otro huésped activo con ese tipo y número de documento");
     }
@@ -163,11 +163,6 @@ public class HuespedServiceImpl implements HuespedService {
                 "El apellido materno debe tener entre 2 y 50 caracteres");
         StringCustomUtils.validarTamanio(request.numeroDeDocumento(), 8, 20,
                 "El número de documento debe tener entre 8 y 20 caracteres");
-    }
-
-    // §5.2: normalizar telefono conservando unicamente digitos antes de comparar
-    private String normalizarTelefono(String telefono) {
-        return telefono == null ? null : telefono.replaceAll("\\D", "");
     }
 
     private TipoDocumento convertirTipoDocumento(String tipoDocumento) {

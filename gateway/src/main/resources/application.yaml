@@ -8,29 +8,38 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          jwk-set-uri: http://localhost:9000/oauth2/jwks
+          jwk-set-uri: ${AUTH_SERVER_URL:http://localhost:9000}/oauth2/jwks
   cloud:
     gateway:
       server:
         webflux:
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: http://localhost:4200
+                allowedMethods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+                allowedHeaders: '*'
+                allowCredentials: true
           x-forwarded:
             prefix-enabled: true
           routes:
-            # ---------- RUTA 0: Login hacia el Authorization Server ----------
-            # auth no se registra en Eureka; se enruta directo a su puerto fijo (9000).
-            # El AuthController sirve /api/login, asi que no se reescribe nada.
+            # Login del Authorization Server.
             - id: ruta-login
               uri: ${AUTH_SERVER_URL:http://localhost:9000}
               predicates:
                 - Path=/api/login
+              filters:
+                - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
 
-            # ---------- RUTA 0b: gestion de usuarios (/api/usuarios -> /admin/usuarios) ----------
+            # El contrato expone usuarios bajo /api/usuarios; Auth conserva su ruta interna.
             - id: ruta-usuarios
               uri: ${AUTH_SERVER_URL:http://localhost:9000}
               predicates:
                 - Path=/api/usuarios,/api/usuarios/**
               filters:
-                - RewritePath=/api/usuarios(?<segment>/?.*), /admin/usuarios$\{segment}
+                - RewritePath=/api/usuarios(?<remaining>/?.*), /admin/usuarios$\{remaining}
+                - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
 
             # ---------- RUTA 1: hacia huesped ----------
             # Quita /api/huespedes y reenvía al endpoint raíz correspondiente del servicio.
@@ -49,24 +58,20 @@ spring:
               filters:
                 - StripPrefix=2
 
-            # ---------- RUTA 3a: swagger de habitaciones ----------
-            # Swagger vive en la RAIZ del servicio (strip /api/habitaciones), no bajo /habitacion
-            - id: ruta-habitaciones-swagger
+            - id: ruta-habitacion-swagger
               uri: lb://habitacion
               predicates:
                 - Path=/api/habitaciones/swagger-ui/**, /api/habitaciones/v3/api-docs/**
               filters:
                 - StripPrefix=2
 
-            # ---------- RUTA 3: hacia habitaciones (ruta oficial PDF: /api/habitaciones) ----------
-            # Strip quita /api/habitaciones y PrefixPath agrega el prefijo real del controller
-            - id: ruta-habitaciones
+            # ---------- RUTA 3: hacia habitaciones ----------
+            - id: ruta-habitacion
               uri: lb://habitacion
               predicates:
-                - Path=/api/habitaciones/**
+                - Path=/api/habitaciones,/api/habitaciones/**
               filters:
-                - StripPrefix=2
-                - PrefixPath=/habitacion
+                - RewritePath=/api/habitaciones(?<remaining>/?.*), /habitacion$\{remaining}
     loadbalancer:
       enabled: true
 eureka:

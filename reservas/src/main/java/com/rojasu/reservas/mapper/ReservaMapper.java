@@ -29,7 +29,7 @@ public class ReservaMapper {
                 reserva.getId(),
                 reserva.getIdHuesped(),
                 reserva.getIdHabitacion(),
-                huesped.nombre(),
+                String.join(" ", huesped.nombre(), huesped.apellidoPaterno(), huesped.apellidoMaterno()),
                 huesped.email(),
                 habitacion.numeroHabitacion(),
                 habitacion.tipoDeHabitacion(),

@@ -35,7 +35,9 @@ public class HuespedMapper implements CommonMapper<HuespedRequest, HuespedRespon
                 ? null
                 : new HuespedResponse(
                         entidad.getId(),
-                        entidad.obtenerNombreCompleto(),
+                        entidad.getNombre(),
+                        entidad.getApellidoPaterno(),
+                        entidad.getApellidoMaterno(),
                         entidad.getEmail(),
                         entidad.getTelefono(),
                         entidad.getTipoDocumento().name(),

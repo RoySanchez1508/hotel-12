@@ -1,9 +1,8 @@
 package com.rojasu.commons.configuration;
 
 import com.rojasu.commons.clients.FeingErrorDecoder;
-import feign.RequestInterceptor;
-import feign.RequestTemplate;
 import feign.codec.ErrorDecoder;
+import feign.RequestInterceptor;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,15 +18,13 @@ public class FeingClientConfig {
     }
 
     @Bean
-    public RequestInterceptor requestInterceptor() {
-        return (RequestTemplate template) -> {
-            ServletRequestAttributes attributes =
-                    (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-            if (attributes != null) {
+    RequestInterceptor forwardAuthorizationHeader() {
+        return template -> {
+            if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes) {
                 HttpServletRequest request = attributes.getRequest();
-                String authorizationHeader = request.getHeader("Authorization");
-                if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
-                    template.header("Authorization", authorizationHeader);
+                String authorization = request.getHeader("Authorization");
+                if (authorization != null && !authorization.isBlank()) {
+                    template.header("Authorization", authorization);
                 }
             }
         };

@@ -1,6 +1,7 @@
 package com.rojasu.commons.dto.habitacion;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.math.BigDecimal;
 
 @Schema(description = "Informacion de una habitacion")
 public record HabitacionResponse(
@@ -15,7 +16,7 @@ public record HabitacionResponse(
         String tipoDeHabitacion,
 
         @Schema(description = "Precio de la habitación",example = "800")
-        Long precioHabitacion,
+        BigDecimal precioHabitacion,
 
         @Schema(description = "Capacidad de la habitación", example = "4")
         Long capacidadHabitacion,

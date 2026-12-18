@@ -7,8 +7,14 @@ public record HuespedResponse(
         @Schema(description = "Identificador único del husped", example = "1")
         Long id,
 
-        @Schema(description = "Nombre completo del huesped", example = "Alan Martinez Magaña")
+        @Schema(description = "Nombre del huesped", example = "Alan")
         String nombre,
+
+        @Schema(description = "Apellido paterno del huesped", example = "Martinez")
+        String apellidoPaterno,
+
+        @Schema(description = "Apellido materno del huesped", example = "Magaña")
+        String apellidoMaterno,
 
         @Schema(description = "Correo electrónico del huesped", example = "AlanMartinez@example.com")
         String email,

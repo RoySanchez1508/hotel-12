@@ -20,7 +20,8 @@ public class UsuarioMapper {
                 usuario.getUsername(),
                 usuario.getRoles().stream()
                         .map(Rol::getNombre)
-                        .collect(Collectors.toSet()));
+                        .collect(Collectors.toSet()),
+                usuario.getEstadoRegistro());
     }
 
     /**

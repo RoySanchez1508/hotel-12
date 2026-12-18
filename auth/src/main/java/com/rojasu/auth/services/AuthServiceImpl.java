@@ -41,8 +41,8 @@ public class AuthServiceImpl implements AuthService {
     @Value("${auth.jwt.issuer}")
     private String issuer;
 
-    /** Duración del token en segundos (3600 si la propiedad no existe). */
-    @Value("${auth.jwt.expiration-seconds:3600}")
+    /** Duración del token en segundos (900 si la propiedad no existe). */
+    @Value("${auth.jwt.expiration-seconds:900}")
     private long expirationSeconds;
 
     /**

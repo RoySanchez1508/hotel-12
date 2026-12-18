@@ -203,7 +203,7 @@ public class SecurityConfig {
                         return rolRepo.save(r);
                     });
 
-            if (userRepo.findByUsername("admin").isEmpty()) {
+            if (userRepo.findByUsernameIgnoreCaseAndEstadoRegistro("admin", com.rojasu.commons.enums.EstadoRegistro.ACTIVO).isEmpty()) {
                 Usuario admin = new Usuario();
                 admin.setUsername("admin");
                 admin.setPassword(encoder.encode("admin"));
@@ -211,7 +211,7 @@ public class SecurityConfig {
                 userRepo.save(admin);
             }
 
-            if (userRepo.findByUsername("usuario").isEmpty()) {
+            if (userRepo.findByUsernameIgnoreCaseAndEstadoRegistro("usuario", com.rojasu.commons.enums.EstadoRegistro.ACTIVO).isEmpty()) {
                 Usuario user = new Usuario();
                 user.setUsername("usuario");
                 user.setPassword(encoder.encode("usuario"));
