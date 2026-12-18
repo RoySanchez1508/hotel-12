@@ -116,7 +116,7 @@ public class HuespedServiceImpl implements HuespedService {
     }
 
     private void validarDatosUnicos(HuespedRequest request, TipoDocumento tipoDocumento) {
-        String email = request.email().trim().toLowerCase();
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
         String telefono = request.telefono().trim();
         String numeroDocumento = request.numeroDeDocumento().trim();
 
@@ -126,13 +126,13 @@ public class HuespedServiceImpl implements HuespedService {
         if (huespedRepository.existsByTelefonoAndEstadoRegistro(telefono, EstadoRegistro.ACTIVO))
             throw new ConflictoException("Ya existe un huésped activo con el teléfono: " + telefono);
 
-        if (huespedRepository.existsByTipoDocumentoAndNumeroDocumentoIgnoreCaseAndEstadoRegistro(
+        if (huespedRepository.existsByTipoDocumentoAndNumeroDocumentoAndEstadoRegistro(
                 tipoDocumento, numeroDocumento, EstadoRegistro.ACTIVO))
             throw new ConflictoException("Ya existe un huésped activo con ese tipo y número de documento");
     }
 
     private void validarCambiosUnicos(HuespedRequest request, TipoDocumento tipoDocumento, Long id) {
-        String email = request.email().trim().toLowerCase();
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
         String telefono = request.telefono().trim();
         String numeroDocumento = request.numeroDeDocumento().trim();
 
@@ -144,7 +144,7 @@ public class HuespedServiceImpl implements HuespedService {
                 telefono, EstadoRegistro.ACTIVO, id))
             throw new ConflictoException("Ya existe otro huésped activo con el teléfono: " + telefono);
 
-        if (huespedRepository.existsByTipoDocumentoAndNumeroDocumentoIgnoreCaseAndEstadoRegistroAndIdNot(
+        if (huespedRepository.existsByTipoDocumentoAndNumeroDocumentoAndEstadoRegistroAndIdNot(
                 tipoDocumento, numeroDocumento, EstadoRegistro.ACTIVO, id))
             throw new ConflictoException("Ya existe otro huésped activo con ese tipo y número de documento");
     }

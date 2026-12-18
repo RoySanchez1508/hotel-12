@@ -8,34 +8,38 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          jwk-set-uri: http://localhost:9000/oauth2/jwks
+          jwk-set-uri: ${AUTH_SERVER_URL:http://localhost:9000}/oauth2/jwks
   cloud:
     gateway:
       server:
         webflux:
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: http://localhost:4200
+                allowedMethods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+                allowedHeaders: '*'
+                allowCredentials: true
           x-forwarded:
             prefix-enabled: true
           routes:
-            # ---------- RUTA 0: Authorization Server ----------
-            # auth no se registra en Eureka; se enruta directo a su puerto fijo.
-            - id: ruta-usuarios
-              uri: http://localhost:9000
-              predicates:
-                - Path=/api/usuarios/**
-
-            # ---------- RUTAS hacia Authorization Server ----------
+            # Login del Authorization Server.
             - id: ruta-login
-              uri: ${AUTH_SERVER_URL:http://localhost:8080}
+              uri: ${AUTH_SERVER_URL:http://localhost:9000}
               predicates:
                 - Path=/api/login
+              filters:
+                - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
 
+            # El contrato expone usuarios bajo /api/usuarios; Auth conserva su ruta interna.
             - id: ruta-usuarios
-              uri: ${AUTH_SERVER_URL:http://localhost:8080}
+              uri: ${AUTH_SERVER_URL:http://localhost:9000}
               predicates:
                 - Path=/api/usuarios,/api/usuarios/**
               filters:
-                - StripPrefix=2
-                - PrefixPath=/admin/usuarios
+                - RewritePath=/api/usuarios(?<remaining>/?.*), /admin/usuarios$\{remaining}
+                - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
 
             # ---------- RUTA 1: hacia huesped ----------
             # Quita /api/huespedes y reenvía al endpoint raíz correspondiente del servicio.
@@ -57,7 +61,7 @@ spring:
             - id: ruta-habitacion-swagger
               uri: lb://habitacion
               predicates:
-                - Path=/api/habitacion/swagger-ui/**, /api/habitacion/v3/api-docs/**
+                - Path=/api/habitaciones/swagger-ui/**, /api/habitaciones/v3/api-docs/**
               filters:
                 - StripPrefix=2
 
@@ -65,9 +69,9 @@ spring:
             - id: ruta-habitacion
               uri: lb://habitacion
               predicates:
-                - Path=/api/habitacion/**
+                - Path=/api/habitaciones,/api/habitaciones/**
               filters:
-                - StripPrefix=1
+                - RewritePath=/api/habitaciones(?<remaining>/?.*), /habitacion$\{remaining}
     loadbalancer:
       enabled: true
 eureka:

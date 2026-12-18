@@ -70,7 +70,7 @@ public class ReservaServiceImpl implements ReservaService {
 
         habitacionClient.cambiarEstado(request.idHabitacion(), codigoEstado(EstadoHabitacion.OCUPADA));
         try {
-            BigDecimal precioNoche = BigDecimal.valueOf(habitacion.precioHabitacion());
+            BigDecimal precioNoche = habitacion.precioHabitacion();
             Reserva reserva = reservaMapper.requestAEntidad(request, precioNoche);
             reservaRepository.saveAndFlush(reserva);
             log.info("Reserva {} creada y habitación {} ocupada", reserva.getId(), request.idHabitacion());

@@ -12,7 +12,9 @@ public interface UsuarioService {
 
     UsuarioResponse registrar(UsuarioRequest request);
 
-    UsuarioResponse actualizar(String username, UsuarioUpdateRequest request);
+    UsuarioResponse obtener(Long id);
 
-    void eliminar(String username, String solicitante);
+    UsuarioResponse actualizar(Long id, UsuarioUpdateRequest request);
+
+    void eliminar(Long id);
 }

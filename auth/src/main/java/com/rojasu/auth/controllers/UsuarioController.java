@@ -10,11 +10,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/api/usuarios")
+@RequestMapping("/admin/usuarios")
 @AllArgsConstructor
 public class UsuarioController {
 
@@ -25,22 +24,26 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioService.listar());
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<UsuarioResponse> obtener(@PathVariable Long id) {
+        return ResponseEntity.ok(usuarioService.obtener(id));
+    }
+
     @PostMapping
     public ResponseEntity<UsuarioResponse> registrar(@Valid @RequestBody UsuarioRequest request) {
         // 201 Created: el POST crea un recurso nuevo
         return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.registrar(request));
     }
 
-    @PutMapping("/{username}")
-    public ResponseEntity<UsuarioResponse> actualizar(@PathVariable String username,
+    @PutMapping("/{id}")
+    public ResponseEntity<UsuarioResponse> actualizar(@PathVariable Long id,
                                                       @Valid @RequestBody UsuarioUpdateRequest request) {
-        return ResponseEntity.ok(usuarioService.actualizar(username, request));
+        return ResponseEntity.ok(usuarioService.actualizar(id, request));
     }
 
-    @DeleteMapping("/{username}")
-    public ResponseEntity<Void> eliminar(@PathVariable String username, Principal solicitante) {
-        // El subject del JWT es el username de quien hace la petición
-        usuarioService.eliminar(username, solicitante.getName());
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        usuarioService.eliminar(id);
         // 204 No Content: se eliminó y no hay nada que devolver
         return ResponseEntity.noContent().build();
     }

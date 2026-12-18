@@ -81,8 +81,8 @@ public class SecurityConfig {
 
         http
                 .authorizeHttpRequests((authorize) -> authorize
-                        .requestMatchers("/api/usuarios/login").permitAll()  // unico endpoint publico (ruta del prompt)
-                        .requestMatchers("/api/usuarios/**").hasRole("ADMIN") // gestion de usuarios: solo ADMIN (§9.A)
+                        .requestMatchers("/api/login").permitAll()  // unico endpoint publico (ruta del prompt)
+                        .requestMatchers("/admin/**").hasRole("ADMIN") // gestion de usuarios: solo ADMIN (§9.A)
                         .anyRequest().authenticated()
                 )
                 // Sin sesiones ni cookies: la autenticación va en el token, por eso se desactiva CSRF
@@ -203,7 +203,7 @@ public class SecurityConfig {
                         return rolRepo.save(r);
                     });
 
-            if (userRepo.findByUsername("admin").isEmpty()) {
+            if (userRepo.findByUsernameIgnoreCaseAndEstadoRegistro("admin", com.rojasu.commons.enums.EstadoRegistro.ACTIVO).isEmpty()) {
                 Usuario admin = new Usuario();
                 admin.setUsername("admin");
                 admin.setPassword(encoder.encode("admin"));
@@ -211,7 +211,7 @@ public class SecurityConfig {
                 userRepo.save(admin);
             }
 
-            if (userRepo.findByUsername("usuario").isEmpty()) {
+            if (userRepo.findByUsernameIgnoreCaseAndEstadoRegistro("usuario", com.rojasu.commons.enums.EstadoRegistro.ACTIVO).isEmpty()) {
                 Usuario user = new Usuario();
                 user.setUsername("usuario");
                 user.setPassword(encoder.encode("usuario"));

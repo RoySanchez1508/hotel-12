@@ -11,6 +11,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.Locale;
+
 @Entity
 @Table(name = "HUESPED")
 @AllArgsConstructor
@@ -60,13 +62,13 @@ public class Huesped {
     public static void validarDatos(String nombre, String apellidoPaterno, String apellidoMaterno,
                                     String email, String telefono, TipoDocumento tipoDocumento,
                                     String numeroDocumento, String nacionalidad) {
-        StringCustomUtils.validarTamanio(nombre, 1, 50,
+        StringCustomUtils.validarTamanio(nombre == null ? null : nombre.trim(), 2, 50,
                 "El nombre es requerido y debe tener entre 1 y 50 caracteres");
-        StringCustomUtils.validarTamanio(apellidoPaterno, 1, 50,
+        StringCustomUtils.validarTamanio(apellidoPaterno == null ? null : apellidoPaterno.trim(), 2, 50,
                 "El apellido paterno es requerido y debe tener entre 1 y 50 caracteres");
-        StringCustomUtils.validarTamanio(apellidoMaterno, 1, 50,
+        StringCustomUtils.validarTamanio(apellidoMaterno == null ? null : apellidoMaterno.trim(), 2, 50,
                 "El apellido materno es requerido y debe tener entre 1 y 50 caracteres");
-        StringCustomUtils.validarEmail(email,
+        StringCustomUtils.validarEmail(email == null ? null : email.trim(),
                 "El email es requerido y debe tener un formato válido");
         StringCustomUtils.validarTelefono(telefono,
                 "El teléfono es requerido y debe contener exactamente 10 dígitos (0-9)");
@@ -74,9 +76,9 @@ public class Huesped {
         if (tipoDocumento == null)
             throw new DatoInvalidoException("El tipo de documento es requerido");
 
-        StringCustomUtils.validarTamanio(numeroDocumento, 1, 20,
+        StringCustomUtils.validarTamanio(numeroDocumento == null ? null : numeroDocumento.trim(), 8, 20,
                 "El número de documento es requerido y debe tener entre 1 y 20 caracteres");
-        StringCustomUtils.validarTamanio(nacionalidad, 1, 50,
+        StringCustomUtils.validarTamanio(nacionalidad == null ? null : nacionalidad.trim(), 1, 50,
                 "La nacionalidad es requerida y debe tener entre 1 y 50 caracteres");
     }
 
@@ -100,7 +102,7 @@ public class Huesped {
         this.nombre = nombre.trim();
         this.apellidoPaterno = apellidoPaterno.trim();
         this.apellidoMaterno = apellidoMaterno.trim();
-        this.email = email.trim().toLowerCase();
+        this.email = email.trim().toLowerCase(Locale.ROOT);
         this.telefono = telefono.trim();
         this.tipoDocumento = tipoDocumento;
         this.numeroDocumento = numeroDocumento.trim();
@@ -117,7 +119,7 @@ public class Huesped {
                 .nombre(nombre.trim())
                 .apellidoPaterno(apellidoPaterno.trim())
                 .apellidoMaterno(apellidoMaterno.trim())
-                .email(email.trim().toLowerCase())
+                .email(email.trim().toLowerCase(Locale.ROOT))
                 .telefono(telefono.trim())
                 .tipoDocumento(tipoDocumento)
                 .numeroDocumento(numeroDocumento.trim())

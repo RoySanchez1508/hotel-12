@@ -34,7 +34,7 @@ public class OpenApiConfig {
                                 .type(SecurityScheme.Type.HTTP)
                                 .scheme("bearer")
                                 .bearerFormat("JWT")
-                                .description("Pega el JWT obtenido de POST /api/usuarios/login")))
+                                .description("Pega el JWT obtenido de POST /api/login")))
                 .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
     }
 }
